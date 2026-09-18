@@ -1,0 +1,74 @@
+version: 2
+
+plan:
+  project-key: HAM
+  key: BUILD
+  name: Pipeline
+  enabled: true
+
+repositories:
+  - hammer:
+      scope: project
+
+triggers:
+  - bitbucket-server-trigger
+
+stages:
+  - Checks:
+      jobs:
+        - clang-format
+        - ruff
+        - scons-test
+        - build-deb
+
+branches:
+  create: for-pull-request
+  delete:
+    after-deleted-days: 1
+    after-inactive-days: 30
+
+clang-format:
+  key: FORMAT
+  docker:
+    image: ubuntu:24.04
+  tasks:
+    - checkout:
+        force-clean-build: true
+    - script: bash tools/ci/install-deps.sh clang-format
+    - script: bash tools/ci/check.sh clang-format
+
+ruff:
+  key: RUFF
+  docker:
+    image: ubuntu:24.04
+  tasks:
+    - checkout:
+        force-clean-build: true
+    - script: bash tools/ci/install-deps.sh ruff
+    - script: bash tools/ci/check.sh ruff
+
+scons-test:
+  key: TEST
+  docker:
+    image: ubuntu:24.04
+  tasks:
+    - checkout:
+        force-clean-build: true
+    - script: bash tools/ci/install-deps.sh scons-test
+    - script: bash tools/ci/check.sh scons-test
+
+build-deb:
+  key: DEB
+  docker:
+    image: ubuntu:24.04
+  tasks:
+    - checkout:
+        force-clean-build: true
+    - script: bash tools/ci/install-deps.sh build-deb
+    - script: bash tools/ci/check.sh build-deb
+  artifacts:
+    - name: libhammer-deb
+      location: dist
+      pattern: 'libhammer_*.deb'
+      shared: true
+      required: true
