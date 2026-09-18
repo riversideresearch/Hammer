@@ -19,7 +19,7 @@ The plan does not deploy or publish a release.
 2. Use the existing project repository named `hammer`.
 3. Enable repository-stored Bamboo Specs for that repository.
 4. Grant that repository permission to manage the target project or plan.
-5. Configure a Linux agent with Docker available to the Bamboo agent account.
+5. Assign a Linux agent with Docker to the HAM project.
 6. Give the agent access to `ubuntu:24.04`, Ubuntu package repositories, and PyPI.
 7. Push these files to the internal repository branch that Bamboo scans for Specs.
 8. Scan the repository for Specs and run the plan.
@@ -29,6 +29,12 @@ Bamboo uses `hammer` as the default checkout repository.
 The plan creates branches for pull requests. This requires a repository type that supports Bamboo pull request detection.
 Bamboo uses Bitbucket Server repository events to trigger builds.
 All four jobs must pass. The package artifact appears under `libhammer-deb`.
+
+An active Docker agent can still be unavailable to HAM because of its project assignments.
+If Bamboo reports zero eligible agents, ask an administrator to assign a Docker agent to HAM.
+
+If the plan uses a CI feature branch for its first run, merge that branch before the switch to `main`.
+Then set the default plan branch to `main` and scan the repository for Specs again.
 
 If the internal network requires mirrors, configure the Docker registry, APT sources, and pip index for the agents.
 The container must allow package installation as root. The GitHub runner uses passwordless `sudo` for the same installation script.
