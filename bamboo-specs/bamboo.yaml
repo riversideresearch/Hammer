@@ -35,8 +35,8 @@ clang-format:
   tasks:
     - checkout:
         force-clean-build: true
-    - script: bash tools/ci/install-deps.sh clang-format
-    - script: bash tools/ci/check.sh clang-format
+    - script: bash .github/workflows/bamboo-install-deps.sh clang-format
+    - script: bash .github/workflows/bamboo-check.sh clang-format
 
 ruff:
   key: RUFF
@@ -45,8 +45,8 @@ ruff:
   tasks:
     - checkout:
         force-clean-build: true
-    - script: bash tools/ci/install-deps.sh ruff
-    - script: bash tools/ci/check.sh ruff
+    - script: bash .github/workflows/bamboo-install-deps.sh ruff
+    - script: bash .github/workflows/bamboo-check.sh ruff
 
 scons-test:
   key: TEST
@@ -55,8 +55,8 @@ scons-test:
   tasks:
     - checkout:
         force-clean-build: true
-    - script: bash tools/ci/install-deps.sh scons-test
-    - script: bash tools/ci/check.sh scons-test
+    - script: bash .github/workflows/bamboo-install-deps.sh scons-test
+    - script: bash .github/workflows/bamboo-check.sh scons-test
 
 build-deb:
   key: DEB
@@ -65,8 +65,8 @@ build-deb:
   tasks:
     - checkout:
         force-clean-build: true
-    - script: bash tools/ci/install-deps.sh build-deb
-    - script: bash tools/ci/check.sh build-deb
+    - script: bash .github/workflows/bamboo-install-deps.sh build-deb
+    - script: bash .github/workflows/bamboo-check.sh build-deb
   artifacts:
     - name: libhammer-deb
       location: dist
@@ -81,5 +81,5 @@ portable-core:
   tasks:
     - checkout:
         force-clean-build: true
-    - script: bash tools/ci/install-deps.sh portable-core
-    - script: bash tools/ci/check.sh portable-core
+    - script: bash .github/workflows/bamboo-install-deps.sh portable-core
+    - script: bash .github/workflows/bamboo-check.sh portable-core

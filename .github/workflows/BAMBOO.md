@@ -1,6 +1,7 @@
 # Internal CI with Bamboo
 
-Bamboo runs the scripts in `tools/ci`.
+Bamboo runs `bamboo-install-deps.sh` and `bamboo-check.sh` from `.github/workflows`.
+The GitHub workflow, `pipeline.yml`, is in the same directory.
 These scripts match the Linux checks in `.github/workflows/pipeline.yml`:
 
 | Check | Work |
@@ -22,7 +23,8 @@ The GitHub workflow remains unchanged.
 
 The GitHub workflow also has native macOS and Windows jobs.
 The Bamboo plan does not include those jobs because its current agent uses Linux containers.
-Each branch that Bamboo builds must contain the scripts in `tools/ci`.
+Each branch that Bamboo builds must contain both Bamboo scripts in `.github/workflows`.
+The Specs entry point remains at `bamboo-specs/bamboo.yaml`, where Bamboo discovers it.
 
 ## Bamboo configuration
 
@@ -60,8 +62,8 @@ See the [Atlassian Bamboo Specs reference](https://docs.atlassian.com/bamboo-spe
 Run each check from an Ubuntu 24.04 checkout:
 
 ```bash
-bash tools/ci/install-deps.sh clang-format
-bash tools/ci/check.sh clang-format
+bash .github/workflows/bamboo-install-deps.sh clang-format
+bash .github/workflows/bamboo-check.sh clang-format
 ```
 
 Replace `clang-format` with `ruff`, `scons-test`, `build-deb`, or `portable-core` for another check.
