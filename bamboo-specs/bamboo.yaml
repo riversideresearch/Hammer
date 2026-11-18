@@ -20,6 +20,7 @@ stages:
         - ruff
         - scons-test
         - build-deb
+        - portable-core
 
 branches:
   create: for-pull-request
@@ -72,3 +73,13 @@ build-deb:
       pattern: 'libhammer_*.deb'
       shared: true
       required: true
+
+portable-core:
+  key: PORTABLE
+  docker:
+    image: ubuntu:24.04
+  tasks:
+    - checkout:
+        force-clean-build: true
+    - script: bash tools/ci/install-deps.sh portable-core
+    - script: bash tools/ci/check.sh portable-core

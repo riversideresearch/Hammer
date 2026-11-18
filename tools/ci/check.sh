@@ -7,8 +7,9 @@ export CFLAGS="-std=c99 -pedantic -Wall -Wstrict-prototypes -Wwrite-strings -Wpo
 
 case "${1:-}" in
     clang-format)
-        find src examples -type f \( -name '*.c' -o -name '*.h' \) -print0 |
-            xargs -0 -r clang-format-18 --dry-run --Werror
+        find . -type d \( -name build -o -name .git -o -name .ci-venv \) -prune -o \
+            -type f \( -name '*.c' -o -name '*.h' -o -name '*.cc' -o -name '*.cpp' -o -name '*.hpp' \) \
+            -exec .ci-venv/bin/clang-format --dry-run --Werror {} +
         ;;
     ruff)
         find . -type d \( -name build -o -name .git -o -name .ci-venv \) -prune -o \
@@ -21,6 +22,10 @@ case "${1:-}" in
         scons test
         scons bindings=all test
         ;;
+    portable-core)
+        .ci-venv/bin/scons platform=portable --no-tests testportable
+        sh tools/portability-audit.sh
+        ;;
     build-deb)
         dpkg-buildpackage -us -uc -b
         version=$(cat VERSION)
@@ -32,5 +37,5 @@ case "${1:-}" in
         cp "../libhammer_${package_version}_${architecture}.deb" \
             "dist/libhammer_${version}_${architecture}.deb"
         ;;
-    *) echo "Usage: $0 {clang-format|ruff|scons-test|build-deb}" >&2; exit 2 ;;
+    *) echo "Usage: $0 {clang-format|ruff|scons-test|build-deb|portable-core}" >&2; exit 2 ;;
 esac

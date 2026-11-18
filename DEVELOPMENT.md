@@ -4,7 +4,7 @@ This document provides guidelines and instructions for developers working on the
 
 Tested on Ubuntu 22.04 and 24.04 (VM and WSL).
 
-GitHub Actions and internal Bamboo builds use the same [CI scripts and setup instructions](bamboo-specs/README.md).
+Internal Bamboo builds use [CI scripts and setup instructions](bamboo-specs/README.md) that match the Linux checks in GitHub Actions.
 
 ## Contributor Setup
 
