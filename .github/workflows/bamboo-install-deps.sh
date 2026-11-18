@@ -12,7 +12,7 @@ case "${1:-}" in
     build-deb)
         packages=(build-essential debhelper devscripts scons libglib2.0-dev pkg-config)
         ;;
-    portable-core) packages=(build-essential python3-venv ca-certificates) ;;
+    portable-core) packages=(build-essential python3-venv ca-certificates ripgrep) ;;
     *) echo "Usage: $0 {clang-format|ruff|scons-test|build-deb|portable-core}" >&2; exit 2 ;;
 esac
 

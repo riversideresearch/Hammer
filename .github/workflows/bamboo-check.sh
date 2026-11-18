@@ -23,6 +23,8 @@ case "${1:-}" in
         scons bindings=all test
         ;;
     portable-core)
+        # The audit uses rg inside an if statement, which can mask a missing tool.
+        command -v rg >/dev/null
         .ci-venv/bin/scons platform=portable --no-tests testportable
         sh tools/portability-audit.sh
         ;;
