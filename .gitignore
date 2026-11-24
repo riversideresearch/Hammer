@@ -7,6 +7,8 @@
 *.class
 libhammer.pc
 build/
+dist/
+.ci-venv/
 dns_parser
 examples/old/dns
 examples/base64
