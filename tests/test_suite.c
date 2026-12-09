@@ -29,6 +29,7 @@ extern void register_ignoreseq_tests(void);
 extern void register_indirect_tests(void);
 extern void register_floating_point_parser_tests(void);
 extern void register_basic_parser_tests(void);
+extern void register_bounded_bytes_tests(void);
 extern void register_integer_parser_tests(void);
 extern void register_additional_parser_tests(void);
 extern void register_parser_internal_tests(void);
@@ -80,6 +81,7 @@ int main(int argc, char **argv) {
     register_indirect_tests();
     register_floating_point_parser_tests();
     register_basic_parser_tests();
+    register_bounded_bytes_tests();
     register_integer_parser_tests();
     register_additional_parser_tests();
     register_parser_internal_tests();
