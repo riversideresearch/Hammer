@@ -705,6 +705,19 @@ HParser *h_bytes(size_t len);
 HParser *h_bytes__m(HAllocator *mm__, size_t len);
 
 /**
+ * @brief Returns a parser that parses the specified number of bytes. The input does not have to be
+ * aligned to a byte boundary. Each byte is checked with a lower and upper bound.
+ *
+ * @param len Number of bytes
+ * @param min Minimum byte value
+ * @param max Maximum byte value
+ * @return Result token type: TT_BYTES
+ * @note Consumes 'len * 8' bits from the input stream
+ */
+HParser *h_bounded_bytes(size_t len, uint8_t min, uint8_t max);
+HParser *h_bounded_bytes__m(HAllocator *mm__, size_t len, uint8_t min, uint8_t max);
+
+/**
  * @brief Captures all remaining final input as a zero-copy byte token.
  *
  * The parser consumes the complete remaining input and therefore makes a

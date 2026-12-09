@@ -35,6 +35,7 @@ parsers = [
         "attr_bool",
         "bind",
         "bits",
+        "boundedbytes",
         "bytes",
         "butnot",
         "ch",
