@@ -39,6 +39,7 @@ static HParseResult *parse_bytes_in(void *env_, HParseState *state) {
 }
 
 static HParsedToken *reshape_bytes_in(const HParseResult *p, void *user_data) {
+    (void)user_data;
     assert(p->ast);
     assert(p->ast->token_type == TT_SEQUENCE);
 
