@@ -89,18 +89,7 @@ static void desugar_bytes_in(HAllocator *mm__, HCFStack *stk__, void *env) {
     }
     HCFS_END_CHOICE();
 }
-/*
-static bool h_svm_action_bytes_in(HArena *arena, HSVMContext *ctx, void *env) {
-    HParsedToken *top = ctx->stack[ctx->stack_count - 1];
-    assert(top->token_type == TT_BYTES);
-    uint64_t res = 0;
-    for (size_t i = 0; i < top->token_data.bytes.len; i++)
-        res = (res << 8) | top->token_data.bytes.token[i];
-    top->token_data.uint = res;
-    top->token_type = TT_UINT;
-    return true;
-}
-*/
+
 static bool bytes_in_ctrvm(HRVMProg *prog, void *env) {
     struct bytes_in_env *env_ = (struct bytes_in_env *)env;
     HCharset cs = env_->cs;
@@ -140,7 +129,6 @@ static bool bytes_in_ctrvm(HRVMProg *prog, void *env) {
         }
     }
     h_rvm_insert_insn(prog, RVM_CAPTURE, 0);
-    // h_rvm_insert_insn(prog, RVM_ACTION, h_rvm_create_action(prog, h_svm_action_bytes_in, NULL));
     return true;
 }
 
