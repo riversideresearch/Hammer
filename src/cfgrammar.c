@@ -151,7 +151,7 @@ static void collect_nts(HCFGrammar *grammar, HCFChoice *symbol) {
     case HCF_INVALID:
         HAMMER_ASSERT(false);
         break; // unreachable
-    default: // should not be reachable
+    default:   // should not be reachable
         assert_message(0, "unknown HCFChoice type");
     }
 }

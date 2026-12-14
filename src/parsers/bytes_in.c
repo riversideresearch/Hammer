@@ -71,17 +71,15 @@ static void desugar_bytes_in(HAllocator *mm__, HCFStack *stk__, void *env) {
         return;
     }
     size_t len = be->length;
-    if (len == 0) {
-        // LL/LALR/GLR reject a nullable top-level grammar when input remains
-        return;
+    HCharset cs = NULL;
+    if (len > 0) {
+        cs = new_charset(mm__);
+        memcpy(cs, be->cs, 32);
     }
-
-    HCharset cs = new_charset(mm__);
-    memcpy(cs, be->cs, 32);
 
     HCFS_BEGIN_CHOICE() {
         HCFS_BEGIN_SEQ();
-        for (size_t i = 0; i < be->length; i++)
+        for (size_t i = 0; i < len; i++)
             HCFS_ADD_CHARSET(cs);
         HCFS_END_SEQ();
         HCFS_THIS_CHOICE->reshape = reshape_bytes_in;
