@@ -88,7 +88,7 @@ static bool extract_opcode(HParseResult *result, int64_t *opcode_out) {
     }
     case (TT_DOUBLE): {
         double value = result->ast->token_data.dbl;
-        if (!isfinite(value) || value < -9223372036854775808.0 || value >= 9223372036854775808.0 ||
+        if (!isfinite(value) || value < INT64_MAX || value >= INT64_MAX ||
             value != (double)(int64_t)value)
             return false;
         opcode = (int64_t)value;
@@ -96,8 +96,8 @@ static bool extract_opcode(HParseResult *result, int64_t *opcode_out) {
     }
     case (TT_FLOAT): {
         float value = result->ast->token_data.flt;
-        if (!isfinite(value) || value < -9223372036854775808.0f ||
-            value >= 9223372036854775808.0f || value != (float)(int64_t)value)
+        if (!isfinite(value) || value < INT64_MIN || value >= INT64_MAX ||
+            value != (float)(int64_t)value)
             return false;
         opcode = (int64_t)value;
         break;
