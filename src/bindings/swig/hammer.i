@@ -921,7 +921,7 @@ struct HArena_ {};
     for (Py_ssize_t i = 0; i < count; i++) {
       PyObject *entry = PySequence_Fast_GET_ITEM(sequence, i);
       PyObject *pair = PySequence_Fast(entry, "each dispatch entry must be an (opcode, parser) pair");
-      unsigned long opcode;
+      signed long opcode;
       void *parser_pointer = NULL;
       int conversion;
 
@@ -933,7 +933,7 @@ struct HArena_ {};
         goto done;
       }
       opcode = PyLong_AsUnsignedLong(PySequence_Fast_GET_ITEM(pair, 0));
-      if (PyErr_Occurred() || opcode > UINT32_MAX) {
+      if (PyErr_Occurred() || opcode > INT64_MAX) {
         Py_DECREF(pair);
         if (!PyErr_Occurred())
           PyErr_SetString(PyExc_ValueError, "dispatch opcodes must fit in an unsigned 32-bit integer");
@@ -946,7 +946,7 @@ struct HArena_ {};
         PyErr_SetString(PyExc_TypeError, "each dispatch parser must be an HParser");
         goto done;
       }
-      map[i].opcode = (uint32_t)opcode;
+      map[i].opcode = (int64_t)opcode;
       map[i].parser = (HParser *)parser_pointer;
     }
     result = h_dispatch__s(discriminator, map, (size_t)count, default_parser);

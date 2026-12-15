@@ -896,7 +896,7 @@ void h_trace_fprint_error_detail(FILE *stream, const HParseDiagnostic *diagnosti
     else if (error->kind == H_PARSE_ERROR_REUSED_NAME)
         fputs("provided name already exists, can't put again", stream);
     else if (error->kind == H_PARSE_ERROR_DISPATCH && diagnostic->dispatch_failure.has_opcode)
-        fprintf(stream, "no dispatch case for opcode %zu", diagnostic->dispatch_failure.opcode);
+        fprintf(stream, "no dispatch case for opcode %ld", diagnostic->dispatch_failure.opcode);
     else if (error->kind == H_PARSE_ERROR_DISPATCH)
         fputs("dispatch discriminator produced an invalid opcode", stream);
     else if (!error->has_actual)

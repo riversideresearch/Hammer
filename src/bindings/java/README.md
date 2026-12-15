@@ -150,7 +150,7 @@ HParser message = hammer.h_dispatch(
 Dispatch parsers are valid only with the Packrat backend. The entries are copied when the parser
 is created. If entries have the same opcode, the first entry is selected. A null parser is a valid
 entry value; when its opcode is selected, parsing fails rather than using the default parser. An
-opcode is a C `uint32_t`; `setOpcode(long)` uses C's unsigned conversion, so `-1` represents
+opcode is a C `int64_t`; `setOpcode(long)` uses C's unsigned conversion, so `-1` represents
 `0xffffffff`.
 
 ### Integer Parsers

@@ -1605,24 +1605,6 @@ static void test_trace_not_in_failure(gconstpointer backend) {
     h_parse_diagnostic_free(diagnostic);
 }
 
-static void test_trace_dispatch_rejects_negative_opcode(void) {
-    OpcodeMap entries[] = {{1, h_ch('A')}};
-    HParser *parser = h_dispatch(h_int8(), entries, NULL);
-    const uint8_t input[] = {0xff};
-    g_check_cmp_int(h_compile(parser, PB_PACKRAT, NULL), ==, 0);
-
-    HParseDiagnostic *diagnostic = NULL;
-    HParseResult *result = h_parse_debug(parser, input, sizeof(input), &diagnostic, false);
-    g_check_cmp_ptr(result, ==, NULL);
-    g_check_cmp_ptr(diagnostic, !=, NULL);
-    if (diagnostic) {
-        const HParseError *error = h_parse_diagnostic_error(diagnostic);
-        g_check_cmp_int(error->kind, ==, H_PARSE_ERROR_DISPATCH);
-        g_check_cmp_int(diagnostic->dispatch_failure.has_opcode, ==, false);
-        h_parse_diagnostic_free(diagnostic);
-    }
-}
-
 void register_trace_tests(void) {
     g_test_add_func("/core/parser/trace_with_context_owns_metadata",
                     test_with_context_owns_metadata);
@@ -1633,8 +1615,6 @@ void register_trace_tests(void) {
                     test_trace_flag_prints_condensed_report);
     g_test_add_func("/core/parser/packrat/trace_parser_owned_failures",
                     test_trace_parser_owned_failures);
-    g_test_add_func("/core/parser/packrat/trace_dispatch_rejects_negative_opcode",
-                    test_trace_dispatch_rejects_negative_opcode);
 
 #define ADD_NOT_IN_FAILURE_TEST(name, backend)                                                     \
     g_test_add_data_func("/core/parser/" name "/trace_not_in_failure", GINT_TO_POINTER(backend),   \

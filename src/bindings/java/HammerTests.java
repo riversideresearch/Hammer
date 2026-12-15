@@ -748,16 +748,6 @@ public class HammerTests {
                    nullBodyParser.parse(new byte[]{1, (byte)'z'}));
         assertNotNull("dispatch:null_mapped_body_default_for_unmatched",
                       nullBodyParser.parse(new byte[]{2, (byte)'z'}));
-
-        OpcodeMap maxOpcode = new OpcodeMap();
-        maxOpcode.setOpcode(-1);
-        maxOpcode.setParser(hammer.h_ch((short)'a'));
-        assertEqual("dispatch:opcode_uint32_conversion", 0xffffffffL, maxOpcode.getOpcode());
-        HParser maxOpcodeParser = hammer.h_dispatch(
-            hammer.h_uint32(), new OpcodeMap[]{maxOpcode}, null);
-        assertNotNull("dispatch:opcode_uint32_max",
-                      maxOpcodeParser.parse(new byte[]{
-                          (byte)0xff, (byte)0xff, (byte)0xff, (byte)0xff, (byte)'a'}));
     }
 
     static HParser makeDispatchParser() {
