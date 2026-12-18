@@ -1055,14 +1055,14 @@ void h_trace_choice_end(HTraceState *trace, size_t id, bool success) {
 }
 
 static size_t trace_collect_expectations(const HParser *parser, const HTraceFrame *frame,
-                                         size_t end, bool overrun, bool expected[256],
-                                         bool *expected_eof) {
+                                         size_t end, bool overrun, uint8_t bit_offset,
+                                         bool expected[256], bool *expected_eof) {
     memset(expected, 0, 256 * sizeof(*expected));
     *expected_eof = false;
     if (!parser || !parser->vtable || !parser->vtable->trace_expectations)
         return 0;
     size_t consumed = end >= frame->start ? end - frame->start : 0;
-    return parser->vtable->trace_expectations(parser->env, consumed, overrun, expected,
+    return parser->vtable->trace_expectations(parser->env, consumed, overrun, bit_offset, expected,
                                               expected_eof);
 }
 
@@ -1287,8 +1287,9 @@ static void trace_record_failure(const HParser *parser, HParseState *state,
     size_t end = trace_size_add(state->input_stream.pos, state->input_stream.index);
     bool expected[256];
     bool expected_eof;
-    size_t failure_offset = trace_collect_expectations(
-        parser, frame, end, state->input_stream.overrun, expected, &expected_eof);
+    size_t failure_offset =
+        trace_collect_expectations(parser, frame, end, state->input_stream.overrun,
+                                   state->input_stream.bit_offset, expected, &expected_eof);
     size_t index = parser->vtable->higher ? end : trace_size_add(frame->start, failure_offset);
     HParseErrorKind kind = trace_failure_kind(parser, index, context->input_len);
     HTraceNumericRange numeric_range = context->pending_numeric_range;

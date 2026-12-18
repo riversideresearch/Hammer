@@ -801,9 +801,10 @@ struct HParserVtable_ {
     void (*desugar)(HAllocator *mm__, HCFStack *stk__, void *env);
     bool higher; // false if primitive
     /* Optional Packrat diagnostic metadata. Implementations return the byte
-     * offset of the failure and add the bytes or EOF accepted there. */
-    size_t (*trace_expectations)(void *env, size_t consumed, bool overrun, bool expected[256],
-                                 bool *expected_eof);
+     * offset of the failure and add the bytes or EOF accepted there.
+     * bit_offset is the input stream's bit offset at failure. */
+    size_t (*trace_expectations)(void *env, size_t consumed, bool overrun, uint8_t bit_offset,
+                                 bool expected[256], bool *expected_eof);
 };
 
 // {{{ Token type registry internal
