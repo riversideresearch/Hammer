@@ -553,8 +553,10 @@ static void test_trace_dispatch_failure(void) {
     g_check_cmp_size(error->end_index, ==, 1);
     g_check_string(error->parser, ==, "h_dispatch");
     g_check_cmp_int(diagnostic->dispatch_failure.has_opcode, ==, true);
-    g_check_cmp_size(diagnostic->dispatch_failure.opcode, ==, 3);
+    g_check_cmp_int64(diagnostic->dispatch_failure.opcode, ==, 3);
     g_check_cmp_size(diagnostic->dispatch_failure.expected_count, ==, 2);
+    g_check_cmp_int64(diagnostic->dispatch_failure.expected[0], ==, 1);
+    g_check_cmp_int64(diagnostic->dispatch_failure.expected[1], ==, 2);
 
     FILE *stream = tmpfile();
     g_check_cmp_ptr(stream, !=, NULL);
@@ -569,6 +571,73 @@ static void test_trace_dispatch_failure(void) {
         fclose(stream);
     }
     h_parse_diagnostic_free(diagnostic);
+}
+
+static void test_trace_dispatch_signed_opcodes(void) {
+    const int64_t above_uint32 = (int64_t)UINT32_MAX + 2;
+    HParser *minimum_body = h_ch('m');
+    HParser *maximum_body = h_ch('x');
+    HParser *above_uint32_body = h_ch('u');
+    HParser *negative_body = h_ch('n');
+    HParser *discriminator = h_int8();
+    OpcodeMap entries[] = {
+        {INT64_MIN, minimum_body},
+        {INT64_MAX, maximum_body},
+        {above_uint32, above_uint32_body},
+        {-2, negative_body},
+    };
+    HParser *parser = h_dispatch(discriminator, entries, NULL);
+    const uint8_t input[] = {0xff};
+    g_check_cmp_int(h_compile(parser, PB_PACKRAT, NULL), ==, 0);
+
+    HParseDiagnostic *diagnostic = NULL;
+    HParseResult *result = h_parse_debug(parser, input, sizeof(input), &diagnostic, false);
+    g_check_cmp_ptr(result, ==, NULL);
+    g_check_cmp_ptr(diagnostic, !=, NULL);
+    if (!diagnostic) {
+        h_parse_result_free(result);
+        h_parser_free(parser);
+        h_parser_free(discriminator);
+        h_parser_free(minimum_body);
+        h_parser_free(maximum_body);
+        h_parser_free(above_uint32_body);
+        h_parser_free(negative_body);
+        return;
+    }
+
+    const HParseError *error = h_parse_diagnostic_error(diagnostic);
+    g_check_cmp_int(error->kind, ==, H_PARSE_ERROR_DISPATCH);
+    g_check_cmp_int(diagnostic->dispatch_failure.has_opcode, ==, true);
+    g_check_cmp_int64(diagnostic->dispatch_failure.opcode, ==, -1);
+    g_check_cmp_size(diagnostic->dispatch_failure.expected_count, ==, 4);
+    g_check_cmp_int64(diagnostic->dispatch_failure.expected[0], ==, INT64_MIN);
+    g_check_cmp_int64(diagnostic->dispatch_failure.expected[1], ==, INT64_MAX);
+    g_check_cmp_int64(diagnostic->dispatch_failure.expected[2], ==, above_uint32);
+    g_check_cmp_int64(diagnostic->dispatch_failure.expected[3], ==, -2);
+
+    FILE *stream = tmpfile();
+    g_check_cmp_ptr(stream, !=, NULL);
+    if (stream) {
+        char rendered[512] = {0};
+        h_parse_diagnostic_fprint(stream, diagnostic);
+        rewind(stream);
+        size_t rendered_len = fread(rendered, 1, sizeof(rendered) - 1, stream);
+        rendered[rendered_len] = '\0';
+        g_check_cmp_ptr(strstr(rendered, "no dispatch case for opcode -1"), !=, NULL);
+        g_check_cmp_ptr(strstr(rendered,
+                               "expected opcode -9223372036854775808, 9223372036854775807, "
+                               "4294967297, -2"),
+                        !=, NULL);
+        fclose(stream);
+    }
+    h_parse_diagnostic_free(diagnostic);
+    h_parse_result_free(result);
+    h_parser_free(parser);
+    h_parser_free(discriminator);
+    h_parser_free(minimum_body);
+    h_parser_free(maximum_body);
+    h_parser_free(above_uint32_body);
+    h_parser_free(negative_body);
 }
 
 static void test_trace_dispatch_invalid_opcode(void) {
@@ -1605,24 +1674,6 @@ static void test_trace_not_in_failure(gconstpointer backend) {
     h_parse_diagnostic_free(diagnostic);
 }
 
-static void test_trace_dispatch_rejects_negative_opcode(void) {
-    OpcodeMap entries[] = {{1, h_ch('A')}};
-    HParser *parser = h_dispatch(h_int8(), entries, NULL);
-    const uint8_t input[] = {0xff};
-    g_check_cmp_int(h_compile(parser, PB_PACKRAT, NULL), ==, 0);
-
-    HParseDiagnostic *diagnostic = NULL;
-    HParseResult *result = h_parse_debug(parser, input, sizeof(input), &diagnostic, false);
-    g_check_cmp_ptr(result, ==, NULL);
-    g_check_cmp_ptr(diagnostic, !=, NULL);
-    if (diagnostic) {
-        const HParseError *error = h_parse_diagnostic_error(diagnostic);
-        g_check_cmp_int(error->kind, ==, H_PARSE_ERROR_DISPATCH);
-        g_check_cmp_int(diagnostic->dispatch_failure.has_opcode, ==, false);
-        h_parse_diagnostic_free(diagnostic);
-    }
-}
-
 void register_trace_tests(void) {
     g_test_add_func("/core/parser/trace_with_context_owns_metadata",
                     test_with_context_owns_metadata);
@@ -1633,8 +1684,6 @@ void register_trace_tests(void) {
                     test_trace_flag_prints_condensed_report);
     g_test_add_func("/core/parser/packrat/trace_parser_owned_failures",
                     test_trace_parser_owned_failures);
-    g_test_add_func("/core/parser/packrat/trace_dispatch_rejects_negative_opcode",
-                    test_trace_dispatch_rejects_negative_opcode);
 
 #define ADD_NOT_IN_FAILURE_TEST(name, backend)                                                     \
     g_test_add_data_func("/core/parser/" name "/trace_not_in_failure", GINT_TO_POINTER(backend),   \
@@ -1732,6 +1781,8 @@ void register_trace_tests(void) {
     g_test_add_func("/core/parser/packrat/trace_choice_trie_success",
                     test_trace_choice_success_discards_failures_packrat);
     g_test_add_func("/core/parser/packrat/trace_dispatch_failure", test_trace_dispatch_failure);
+    g_test_add_func("/core/parser/packrat/trace_dispatch_signed_opcodes",
+                    test_trace_dispatch_signed_opcodes);
     g_test_add_func("/core/parser/packrat/trace_dispatch_invalid_opcode",
                     test_trace_dispatch_invalid_opcode);
     g_test_add_func("/core/parser/packrat/trace_dispatch_preserves_body_failure",

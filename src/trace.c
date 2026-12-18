@@ -412,7 +412,7 @@ void h_trace_note_float_range(HTraceState *trace, const HParsedToken *token, dou
 }
 
 void h_trace_note_dispatch(HTraceState *trace, const HParsedToken *token, bool has_opcode,
-                           size_t opcode, const OpcodeMap *map, size_t count) {
+                           int64_t opcode, const OpcodeMap *map, size_t count) {
     if (!trace || !trace->context || !token)
         return;
 

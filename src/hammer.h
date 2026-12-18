@@ -1041,7 +1041,7 @@ HParser *h_choice__a(void *args[]);
 HParser *h_choice__ma(HAllocator *mm__, void *args[]);
 
 typedef struct {
-    uint32_t opcode;
+    int64_t opcode;
     HParser *parser;
 } OpcodeMap;
 

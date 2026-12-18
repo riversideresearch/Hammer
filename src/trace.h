@@ -39,8 +39,8 @@ typedef struct HTraceNumericRange_ {
 typedef struct HTraceDispatchFailure_ {
     bool present;
     bool has_opcode;
-    size_t opcode;
-    uint32_t expected[H_TRACE_MAX_DISPATCH_OPCODES];
+    int64_t opcode;
+    int64_t expected[H_TRACE_MAX_DISPATCH_OPCODES];
     size_t expected_count;
     bool expected_truncated;
 } HTraceDispatchFailure;
@@ -165,7 +165,7 @@ void h_trace_note_int_range(HTraceState *trace, const HParsedToken *token, int64
 void h_trace_note_float_range(HTraceState *trace, const HParsedToken *token, double lower,
                               double upper);
 void h_trace_note_dispatch(HTraceState *trace, const HParsedToken *token, bool has_opcode,
-                           size_t opcode, const OpcodeMap *map, size_t count);
+                           int64_t opcode, const OpcodeMap *map, size_t count);
 /* Record a failure diagnosed by the parser itself. The message must have
  * static lifetime; the completed public diagnostic receives an owned copy.
  * SIZE_MAX for both offsets preserves the furthest child-failure span. */
