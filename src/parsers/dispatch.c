@@ -22,6 +22,13 @@ typedef struct {
     bool used;
 } DispatchBucket;
 
+/* The pre-3.6 ABI has a different array stride on 32-bit targets and may
+ * have padding after opcode on 64-bit targets. Read only the declared fields. */
+typedef struct {
+    uint32_t opcode;
+    HParser *parser;
+} LegacyOpcodeMap;
+
 typedef struct {
     HParser *discriminator;
     HParser *default_parser;
@@ -29,6 +36,7 @@ typedef struct {
     DispatchBucket *buckets;
     size_t size;
     size_t bucket_count;
+    bool legacy;
 } HDispatch;
 
 static void free_env(HAllocator *allocator, void *environment) {
@@ -176,6 +184,8 @@ static HParseResult *parse_dispatch(void *env, HParseState *state) {
     // Extract opcode value from discriminator
     int64_t opcode = 0;
     bool has_opcode = extract_opcode(disc_result, &opcode);
+    if (d->legacy && (opcode < 0 || opcode > UINT32_MAX))
+        has_opcode = false;
 
     HParser *body = d->default_parser;
     if (has_opcode) {
@@ -237,17 +247,10 @@ static const HParserVtable dispatch_vt = {
     .higher = true,
 };
 
-HParser *h_dispatch__s(HParser *discriminator, const OpcodeMap *map, size_t size,
-                       HParser *default_parser) {
-    if (map == NULL || size == 0) {
+static HParser *make_dispatch(HAllocator *mm__, HParser *discriminator, const OpcodeMap *map,
+                              const LegacyOpcodeMap *legacy, size_t size, HParser *default_parser) {
+    if ((!map && !legacy) || size == 0 || size > SIZE_MAX / sizeof(OpcodeMap))
         return NULL;
-    }
-    HParser *ret = h_dispatch__m(&system_allocator, discriminator, map, size, default_parser);
-    return ret;
-}
-
-HParser *h_dispatch__m(HAllocator *mm__, HParser *discriminator, const OpcodeMap *map, size_t size,
-                       HParser *default_parser) {
 
     HDispatch *env = h_new(HDispatch, 1);
     if (!env) {
@@ -258,10 +261,9 @@ HParser *h_dispatch__m(HAllocator *mm__, HParser *discriminator, const OpcodeMap
         mm__->free(mm__, env);
         return NULL;
     }
-    for (size_t i = 0; i < size; ++i) {
-        env->map[i].opcode = map[i].opcode;
-        env->map[i].parser = map[i].parser;
-    }
+    env->legacy = legacy != NULL;
+    for (size_t i = 0; i < size; ++i)
+        env->map[i] = legacy ? (OpcodeMap){legacy[i].opcode, legacy[i].parser} : map[i];
 
     env->discriminator = discriminator;
     env->default_parser = default_parser;
@@ -276,4 +278,26 @@ HParser *h_dispatch__m(HAllocator *mm__, HParser *discriminator, const OpcodeMap
     }
 
     return h_new_parser_with_free(mm__, &dispatch_vt, env, free_env);
+}
+
+HParser *h_dispatch64__s(HParser *discriminator, const OpcodeMap *map, size_t size,
+                         HParser *default_parser) {
+    return make_dispatch(&system_allocator, discriminator, map, NULL, size, default_parser);
+}
+
+HParser *h_dispatch64__m(HAllocator *mm__, HParser *discriminator, const OpcodeMap *map,
+                         size_t size, HParser *default_parser) {
+    return make_dispatch(mm__, discriminator, map, NULL, size, default_parser);
+}
+
+#undef h_dispatch__s
+#undef h_dispatch__m
+HParser *h_dispatch__s(HParser *discriminator, const LegacyOpcodeMap *map, size_t size,
+                       HParser *default_parser) {
+    return make_dispatch(&system_allocator, discriminator, NULL, map, size, default_parser);
+}
+
+HParser *h_dispatch__m(HAllocator *mm__, HParser *discriminator, const LegacyOpcodeMap *map,
+                       size_t size, HParser *default_parser) {
+    return make_dispatch(mm__, discriminator, NULL, map, size, default_parser);
 }

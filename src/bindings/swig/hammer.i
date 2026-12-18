@@ -473,7 +473,11 @@ static void h_action_collection_free(struct HPythonActionCollection_ *collection
 %ignore h_dispatch__m;
 %ignore h_dispatch__s;
 #endif
+// Only the interface generator needs the source names. The C compiler also
+// defines SWIG for some bindings, but must link the 64-bit dispatch symbols.
+#define HAMMER_SWIG_INTERFACE
 %include "hammer.h"
+#undef HAMMER_SWIG_INTERFACE
 
 #if defined(SWIGJAVA) || defined(SWIGGO)
 %rename(h_parse) h_parse_owned;

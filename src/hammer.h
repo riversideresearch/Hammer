@@ -1055,6 +1055,13 @@ typedef struct {
     HParser *parser;
 } OpcodeMap;
 
+/* Binaries built before 3.6 pass uint32_t opcodes to the original symbols.
+ * Keep the source names, but link new callers to the signed 64-bit ABI.
+ * SWIG keeps the source names in its generated language interfaces. */
+#ifndef HAMMER_SWIG_INTERFACE
+#define h_dispatch__m h_dispatch64__m
+#define h_dispatch__s h_dispatch64__s
+#endif
 HParser *h_dispatch__m(HAllocator *mm__, HParser *discriminator, const OpcodeMap *map, size_t count,
                        HParser *default_parser);
 HParser *h_dispatch__s(HParser *discriminator, const OpcodeMap *map, size_t count,
