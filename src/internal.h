@@ -792,6 +792,11 @@ static inline void h_cfstack_end_choice(HAllocator *mm__, HCFStack *stk__) {
 #define HCFS_THIS_CHOICE (stk__->stack[stk__->count - 1])
 #define HCFS_SET_DISPATCH_OPCODE(op) (HCFS_THIS_CHOICE->dispatch_opcode = (op))
 
+typedef struct {
+    uint8_t end_bit;     /* Stream position after the failed read. */
+    uint8_t failure_bit; /* Defaults to the parser's starting bit. */
+} HTraceBitOffsets;
+
 struct HParserVtable_ {
     const char *name; /* Stable internal diagnostic name. */
     HParseResult *(*parse)(void *env, HParseState *state);
@@ -801,9 +806,10 @@ struct HParserVtable_ {
     void (*desugar)(HAllocator *mm__, HCFStack *stk__, void *env);
     bool higher; // false if primitive
     /* Optional Packrat diagnostic metadata. Implementations return the byte
-     * offset of the failure and add the bytes or EOF accepted there. */
-    size_t (*trace_expectations)(void *env, size_t consumed, bool overrun, bool expected[256],
-                                 bool *expected_eof);
+     * offset of the failure, optionally adjust its bit offset, and add the
+     * bytes or EOF accepted there. */
+    size_t (*trace_expectations)(void *env, size_t consumed, bool overrun, HTraceBitOffsets *bits,
+                                 bool expected[256], bool *expected_eof);
 };
 
 // {{{ Token type registry internal

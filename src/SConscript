@@ -65,6 +65,7 @@ parsers = [
         "xor",
         "value",
         "seek",
+        "zero",
     ]
 ]
 
