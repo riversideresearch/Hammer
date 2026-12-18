@@ -18,7 +18,7 @@
 
 typedef struct {
     HParser *parser;
-    uint32_t opcode;
+    int64_t opcode;
     bool used;
 } DispatchBucket;
 
@@ -56,19 +56,24 @@ static size_t next_pow2(size_t n) {
     return p;
 }
 
-static bool extract_opcode(HParseResult *result, size_t *opcode_out) {
+static size_t dispatch_hash(int64_t opcode, size_t mask) {
+    uint64_t value = (uint64_t)opcode;
+    return (size_t)((value ^ (value >> 16)) & (uint64_t)mask);
+}
+
+static bool extract_opcode(HParseResult *result, int64_t *opcode_out) {
     if (!result || !result->ast)
         return false;
-    size_t opcode;
+    int64_t opcode = 0;
     switch (result->ast->token_type) {
     case (TT_BYTES): {
         const HBytes b = result->ast->token_data.bytes;
         if (b.len == 0)
             return false;
-        size_t val = 0;
+        int64_t val = 0;
         for (size_t i = 0; i < b.len; i++) {
-            if (val > (UINT32_MAX >> 8))
-                return false; // dispatch map opcodes are uint32_t
+            if (val > (INT64_MAX >> 8))
+                return false; // dispatch map opcodes are int64_t
 
             val = (val << 8) | b.token[i];
         }
@@ -76,39 +81,31 @@ static bool extract_opcode(HParseResult *result, size_t *opcode_out) {
         break;
     }
     case (TT_SINT): {
-        int64_t value = result->ast->token_data.sint;
-        if (value < 0 || (uint64_t)value > UINT32_MAX)
-            return false;
-        opcode = (size_t)value;
+        opcode = result->ast->token_data.sint;
         break;
     }
     case (TT_UINT): {
-        uint64_t value = result->ast->token_data.uint;
-        if (value > UINT32_MAX)
+        if (result->ast->token_data.uint > INT64_MAX)
             return false;
-        opcode = (size_t)value;
+        opcode = (int64_t)result->ast->token_data.uint;
         break;
     }
     case (TT_DOUBLE): {
         double value = result->ast->token_data.dbl;
-        if (!(value >= 0.0 && value <= 4294967295.0))
+        if (!(value >= -0x1p63 && value < 0x1p63))
             return false;
-        uint32_t narrowed = (uint32_t)value;
-        if (value != (double)narrowed)
+        if (value != (double)(int64_t)value)
             return false;
-        opcode = narrowed;
+        opcode = (int64_t)value;
         break;
     }
     case (TT_FLOAT): {
         float value = result->ast->token_data.flt;
-        /* UINT32_MAX rounds up when represented as binary32, so compare
-         * against the first out-of-range value before converting. */
-        if (!(value >= 0.0f && value < 4294967296.0f))
+        if (!(value >= -0x1p63 && value < 0x1p63))
             return false;
-        uint32_t narrowed = (uint32_t)value;
-        if (value != (float)narrowed)
+        if (value != (float)(int64_t)value)
             return false;
-        opcode = narrowed;
+        opcode = (int64_t)value;
         break;
     }
     default:
@@ -118,7 +115,7 @@ static bool extract_opcode(HParseResult *result, size_t *opcode_out) {
     return true;
 }
 
-static HParser *extract_parser(const DispatchBucket *buckets, size_t h, size_t mask, size_t opcode,
+static HParser *extract_parser(const DispatchBucket *buckets, size_t h, size_t mask, int64_t opcode,
                                HParser *default_parser) {
     while (buckets[h].used) {
         if (buckets[h].opcode == opcode)
@@ -146,8 +143,8 @@ static bool build_dispatch_table(HAllocator *allocator, HDispatch *dispatch) {
 
     size_t mask = bucket_count - 1;
     for (size_t i = 0; i < dispatch->size; ++i) {
-        uint32_t opcode = dispatch->map[i].opcode;
-        size_t h = (opcode ^ (opcode >> 16)) & mask;
+        int64_t opcode = dispatch->map[i].opcode;
+        size_t h = dispatch_hash(opcode, mask);
         size_t probe_count = 0;
         while (dispatch->buckets[h].used && probe_count < bucket_count) {
             h = (h + 1) & mask;
@@ -177,13 +174,13 @@ static HParseResult *parse_dispatch(void *env, HParseState *state) {
     }
 
     // Extract opcode value from discriminator
-    size_t opcode = 0;
+    int64_t opcode = 0;
     bool has_opcode = extract_opcode(disc_result, &opcode);
 
     HParser *body = d->default_parser;
     if (has_opcode) {
         size_t mask = d->bucket_count - 1;
-        size_t h = (opcode ^ (opcode >> 16)) & mask;
+        size_t h = dispatch_hash(opcode, mask);
         body = extract_parser(d->buckets, h, mask, opcode, d->default_parser);
     }
     if (!body) {
