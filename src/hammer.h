@@ -700,8 +700,8 @@ HParser *h_bits__m(HAllocator *mm__, size_t len, bool sign);
  * @return Result token type: none
  * @note Consumes 'len' bits from the input stream
  */
-HParser *h_zeroes(size_t len);
-HParser *h_zeroes__m(HAllocator *mm__, size_t len);
+HParser *h_skip_zeros(size_t len);
+HParser *h_skip_zeros__m(HAllocator *mm__, size_t len);
 
 /**
  * @brief Returns a parser that parses the specified number of bytes. The input does not have to be

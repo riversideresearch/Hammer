@@ -3,12 +3,12 @@
 
 #include <stdint.h>
 
-struct zeroes_env {
+struct zero_env {
     size_t length;
 };
 
-static HParseResult *parse_zeroes(void *env, HParseState *state) {
-    struct zeroes_env *env_ = env;
+static HParseResult *parse_zero(void *env, HParseState *state) {
+    struct zero_env *env_ = env;
     uint8_t temp;
     // Parse through all bytes
     for (size_t i = 0; i < (env_->length / 8) && !state->input_stream.overrun; i++) {
@@ -28,8 +28,8 @@ static HParseResult *parse_zeroes(void *env, HParseState *state) {
     return make_result(state->arena, NULL);
 }
 
-static void desugar_zeroes(HAllocator *mm__, HCFStack *stk__, void *env) {
-    struct zeroes_env *env_ = env;
+static void desugar_zero(HAllocator *mm__, HCFStack *stk__, void *env) {
+    struct zero_env *env_ = env;
     if (!env_) {
         HCFS_BEGIN_CHOICE() {}
         HCFS_END_CHOICE();
@@ -53,54 +53,58 @@ static void desugar_zeroes(HAllocator *mm__, HCFStack *stk__, void *env) {
     HCFS_END_CHOICE();
 }
 
-static bool zero_svm_action_pop(HArena *arena, HSVMContext *ctx, void *env) {
-    (void)arena;
-    (void)env;
-    assert(ctx->stack_count > 0);
-    ctx->stack_count--;
-    return true;
-}
-
 static bool zero_ctrvm(HRVMProg *prog, void *env) {
-    struct zeroes_env *env_ = env;
+    struct zero_env *env_ = env;
     // length is always byte aligned when valid Regular
     size_t len = env_->length / 8;
     if (env_->length % 8 != 0)
         return false;
 
-    h_rvm_insert_insn(prog, RVM_PUSH, 0);
     for (size_t i = 0; i < len; ++i) {
         h_rvm_insert_insn(prog, RVM_MATCH, 0x0000);
         h_rvm_insert_insn(prog, RVM_STEP, 0);
     }
-    h_rvm_insert_insn(prog, RVM_CAPTURE, 0);
-    h_rvm_insert_insn(prog, RVM_ACTION, h_rvm_create_action(prog, zero_svm_action_pop, NULL));
     return true;
 }
 
+static size_t trace_expectations_zero(void *env, size_t consumed, bool overrun, bool expected[256],
+                                      bool *expected_eof) {
+    struct zero_env *env_ = env;
+    size_t byte_length = env_->length / 8;
+    size_t offset = overrun ? consumed : (consumed > 0 ? consumed - 1 : 0);
+
+    if (overrun) {
+        *expected_eof = true;
+    } else if (offset < byte_length) {
+        expected[0] = true;
+    }
+    return offset;
+}
+
 static bool zero_isValidRegular(void *env) {
-    struct zeroes_env *env_ = env;
+    struct zero_env *env_ = env;
     return env_->length % 8 == 0;
 }
 
 static bool zero_isValidCF(void *env) {
-    struct zeroes_env *env_ = env;
+    struct zero_env *env_ = env;
     return env_->length % 8 == 0;
 }
 
 static const HParserVtable zero_vt = {
-    .name = "h_zeroes",
-    .parse = parse_zeroes,
+    .name = "h_skip_zeros",
+    .parse = parse_zero,
     .isValidRegular = zero_isValidRegular,
     .isValidCF = zero_isValidCF,
-    .desugar = desugar_zeroes,
+    .desugar = desugar_zero,
     .compile_to_rvm = zero_ctrvm,
-    .higher = true,
+    .trace_expectations = trace_expectations_zero,
+    .higher = false,
 };
 
-HParser *h_zeroes(size_t len) { return h_zeroes__m(&system_allocator, len); }
-HParser *h_zeroes__m(HAllocator *mm__, size_t len) {
-    struct zeroes_env *env = h_new(struct zeroes_env, 1);
+HParser *h_skip_zeros(size_t len) { return h_skip_zeros__m(&system_allocator, len); }
+HParser *h_skip_zeros__m(HAllocator *mm__, size_t len) {
+    struct zero_env *env = h_new(struct zero_env, 1);
     env->length = len;
     return h_new_parser(mm__, &zero_vt, env);
 }
