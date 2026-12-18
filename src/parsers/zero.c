@@ -9,22 +9,24 @@ struct zero_env {
 
 static HParseResult *parse_zero(void *env, HParseState *state) {
     struct zero_env *env_ = env;
-    uint8_t temp;
-    // Parse through all bytes
-    for (size_t i = 0; i < (env_->length / 8) && !state->input_stream.overrun; i++) {
-        temp = (uint8_t)h_read_bits(&state->input_stream, 8, false);
+    size_t remaining = env_->length;
+
+    /*
+     * Keep each read within the current physical byte. This preserves the
+     * byte containing a mismatch in the input-stream state used by
+     * diagnostics.
+     */
+    while (remaining > 0 && !state->input_stream.overrun) {
+        size_t byte_remaining =
+            8U - (size_t)state->input_stream.bit_offset - (size_t)state->input_stream.margin;
+        size_t count = remaining < byte_remaining ? remaining : byte_remaining;
+        uint8_t temp = (uint8_t)h_read_bits(&state->input_stream, count, false);
         if (temp != 0)
             return NULL;
+        remaining -= count;
     }
-    // Parse leftover bits
-    if (env_->length % 8 != 0) {
-        if (!state->input_stream.overrun) {
-            temp = (uint8_t)h_read_bits(&state->input_stream, env_->length % 8, false);
-            if (temp != 0)
-                return NULL;
-        } else // input stream overrun
-            return NULL;
-    }
+    if (remaining != 0)
+        return NULL;
     return make_result(state->arena, NULL);
 }
 

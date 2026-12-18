@@ -215,6 +215,38 @@ static void test_zeros_partial_diagnostic(void) {
     }
 }
 
+static void test_zeros_mid_byte_diagnostic(void) {
+    const uint8_t input[] = {0x10, 0x00};
+    HParser *prefix = h_bits(3, false);
+    HParser *zeros = h_skip_zeros(8);
+    HParser *parser = h_sequence(prefix, zeros, NULL);
+
+    g_assert_cmpint(h_compile(parser, PB_PACKRAT, NULL), ==, 0);
+
+    HParseDiagnostic *diagnostic = NULL;
+    HParseResult *result = h_parse_debug(parser, input, sizeof(input), &diagnostic, false);
+    g_assert_null(result);
+    g_assert_nonnull(diagnostic);
+    const HParseError *error = h_parse_diagnostic_error(diagnostic);
+    g_assert_cmpint(error->kind, ==, H_PARSE_ERROR_PRIMITIVE_MISMATCH);
+    g_assert_cmpuint(error->index, ==, 0);
+    g_assert_cmpuint(error->end_index, ==, 1);
+    g_assert_cmpuint(error->bit_offset, ==, 3);
+    g_assert_true(error->has_actual);
+    g_assert_cmpuint(error->actual, ==, 0x10);
+    HParseExpectation expectation;
+    g_assert_cmpuint(h_parse_diagnostic_expected_count(diagnostic), ==, 1);
+    g_assert_true(h_parse_diagnostic_expected(diagnostic, 0, &expectation));
+    g_assert_cmpint(expectation.kind, ==, H_PARSE_EXPECT_BYTE_RANGE);
+    g_assert_cmpuint(expectation.lower, ==, 0);
+    g_assert_cmpuint(expectation.upper, ==, 0);
+    h_parse_diagnostic_free(diagnostic);
+
+    h_parser_free(parser);
+    h_parser_free(prefix);
+    h_parser_free(zeros);
+}
+
 void register_zeros_tests(void) {
     g_test_add_data_func("/core/parser/zeros/packrat/byte_aligned", GINT_TO_POINTER(PB_PACKRAT),
                          test_zeros_byte_aligned);
@@ -253,6 +285,8 @@ void register_zeros_tests(void) {
                     test_zeros_non_byte_aligned_packrat);
     g_test_add_func("/core/parser/zeros/packrat/diagnostic", test_zeros_diagnostic);
     g_test_add_func("/core/parser/zeros/packrat/partial_diagnostic", test_zeros_partial_diagnostic);
+    g_test_add_func("/core/parser/zeros/packrat/mid_byte_diagnostic",
+                    test_zeros_mid_byte_diagnostic);
 
     g_test_add_data_func("/core/parser/zeros/packrat/empty", GINT_TO_POINTER(PB_PACKRAT),
                          test_zeros_empty);
