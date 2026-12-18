@@ -86,14 +86,20 @@ static void test_dispatch_float64_opcode(void) {
     const uint8_t buf[] = {
         0x3f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x41,
     };
-    OpcodeMap entries[] = {{1, h_ch(0x41)}};
-    HParser *message = h_dispatch(h_float64(), entries, NULL);
+    HParser *body = h_ch(0x41);
+    HParser *discriminator = h_float64();
+    OpcodeMap entries[] = {{1, body}};
+    HParser *message = h_dispatch(discriminator, entries, NULL);
 
     HParseResult *res = h_parse(message, buf, sizeof(buf));
 
     g_check_cmp_ptr(res, !=, NULL);
     if (res)
         g_check_cmp_ptr(res->ast, !=, NULL);
+    h_parse_result_free(res);
+    h_parser_free(message);
+    h_parser_free(discriminator);
+    h_parser_free(body);
 }
 
 static void test_dispatch_bit_length_sequence(void) {

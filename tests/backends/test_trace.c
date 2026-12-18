@@ -575,13 +575,18 @@ static void test_trace_dispatch_failure(void) {
 
 static void test_trace_dispatch_signed_opcodes(void) {
     const int64_t above_uint32 = (int64_t)UINT32_MAX + 2;
+    HParser *minimum_body = h_ch('m');
+    HParser *maximum_body = h_ch('x');
+    HParser *above_uint32_body = h_ch('u');
+    HParser *negative_body = h_ch('n');
+    HParser *discriminator = h_int8();
     OpcodeMap entries[] = {
-        {INT64_MIN, h_ch('m')},
-        {INT64_MAX, h_ch('x')},
-        {above_uint32, h_ch('u')},
-        {-2, h_ch('n')},
+        {INT64_MIN, minimum_body},
+        {INT64_MAX, maximum_body},
+        {above_uint32, above_uint32_body},
+        {-2, negative_body},
     };
-    HParser *parser = h_dispatch(h_int8(), entries, NULL);
+    HParser *parser = h_dispatch(discriminator, entries, NULL);
     const uint8_t input[] = {0xff};
     g_check_cmp_int(h_compile(parser, PB_PACKRAT, NULL), ==, 0);
 
@@ -589,8 +594,16 @@ static void test_trace_dispatch_signed_opcodes(void) {
     HParseResult *result = h_parse_debug(parser, input, sizeof(input), &diagnostic, false);
     g_check_cmp_ptr(result, ==, NULL);
     g_check_cmp_ptr(diagnostic, !=, NULL);
-    if (!diagnostic)
+    if (!diagnostic) {
+        h_parse_result_free(result);
+        h_parser_free(parser);
+        h_parser_free(discriminator);
+        h_parser_free(minimum_body);
+        h_parser_free(maximum_body);
+        h_parser_free(above_uint32_body);
+        h_parser_free(negative_body);
         return;
+    }
 
     const HParseError *error = h_parse_diagnostic_error(diagnostic);
     g_check_cmp_int(error->kind, ==, H_PARSE_ERROR_DISPATCH);
@@ -618,6 +631,13 @@ static void test_trace_dispatch_signed_opcodes(void) {
         fclose(stream);
     }
     h_parse_diagnostic_free(diagnostic);
+    h_parse_result_free(result);
+    h_parser_free(parser);
+    h_parser_free(discriminator);
+    h_parser_free(minimum_body);
+    h_parser_free(maximum_body);
+    h_parser_free(above_uint32_body);
+    h_parser_free(negative_body);
 }
 
 static void test_trace_dispatch_invalid_opcode(void) {
