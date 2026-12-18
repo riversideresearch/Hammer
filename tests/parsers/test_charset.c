@@ -9,6 +9,7 @@ void test_charset_in(gconstpointer backend) {
     HParser *p = h_in(opts, sizeof(opts));
     g_check_parse_match(p, be, "b", 1, "u0x62");
     g_check_parse_failed(p, be, "x", 1);
+    h_parser_free(p);
 }
 
 void test_charset_in_zero_length(gconstpointer backend) {
