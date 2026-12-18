@@ -694,6 +694,16 @@ HParser *h_bits(size_t len, bool sign);
 HParser *h_bits__m(HAllocator *mm__, size_t len, bool sign);
 
 /**
+ * @brief Parses the specified number of zero bits without producing a result token.
+ *
+ * @param len Number of zero bits to parse
+ * @return Result token type: none
+ * @note Consumes 'len' bits from the input stream
+ */
+HParser *h_zeroes(size_t len);
+HParser *h_zeroes__m(HAllocator *mm__, size_t len);
+
+/**
  * @brief Returns a parser that parses the specified number of bytes. The input does not have to be
  * aligned to a byte boundary.
  *
