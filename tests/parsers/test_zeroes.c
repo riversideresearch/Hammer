@@ -217,6 +217,7 @@ static void test_zeros_partial_diagnostic(void) {
 
 static void test_zeros_mid_byte_diagnostic(void) {
     const uint8_t input[] = {0x10, 0x00};
+    const uint8_t second_byte[] = {0x00, 0x80};
     HParser *prefix = h_bits(3, false);
     HParser *zeros = h_skip_zeros(8);
     HParser *parser = h_sequence(prefix, zeros, NULL);
@@ -240,6 +241,18 @@ static void test_zeros_mid_byte_diagnostic(void) {
     g_assert_cmpint(expectation.kind, ==, H_PARSE_EXPECT_BYTE_RANGE);
     g_assert_cmpuint(expectation.lower, ==, 0);
     g_assert_cmpuint(expectation.upper, ==, 0);
+    h_parse_diagnostic_free(diagnostic);
+
+    diagnostic = NULL;
+    result = h_parse_debug(parser, second_byte, sizeof(second_byte), &diagnostic, false);
+    g_assert_null(result);
+    g_assert_nonnull(diagnostic);
+    error = h_parse_diagnostic_error(diagnostic);
+    g_assert_cmpint(error->kind, ==, H_PARSE_ERROR_PRIMITIVE_MISMATCH);
+    g_assert_cmpuint(error->index, ==, 1);
+    g_assert_cmpuint(error->bit_offset, ==, 0);
+    g_assert_true(error->has_actual);
+    g_assert_cmpuint(error->actual, ==, 0x80);
     h_parse_diagnostic_free(diagnostic);
 
     h_parser_free(parser);

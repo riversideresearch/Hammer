@@ -46,11 +46,12 @@ static bool ch_ctrvm(HRVMProg *prog, void *env) {
     return true;
 }
 
-static size_t trace_expectations_ch(void *env, size_t consumed, bool overrun, uint8_t bit_offset,
-                                    bool expected[256], bool *expected_eof) {
+static size_t trace_expectations_ch(void *env, size_t consumed, bool overrun,
+                                    HTraceBitOffsets *bits, bool expected[256],
+                                    bool *expected_eof) {
     (void)consumed;
     (void)overrun;
-    (void)bit_offset;
+    (void)bits;
     (void)expected_eof;
     expected[(uint8_t)(uintptr_t)env] = true;
     return 0;

@@ -69,15 +69,19 @@ static bool zero_ctrvm(HRVMProg *prog, void *env) {
     return true;
 }
 
-static size_t trace_expectations_zero(void *env, size_t consumed, bool overrun, uint8_t bit_offset,
-                                      bool expected[256], bool *expected_eof) {
+static size_t trace_expectations_zero(void *env, size_t consumed, bool overrun,
+                                      HTraceBitOffsets *bits, bool expected[256],
+                                      bool *expected_eof) {
     /*
      * h_read_bits leaves bit_offset nonzero on the current byte for a partial
      * read, and leaves it at the logical end for an overrun. In both cases the
      * expected byte is at consumed, whereas a full-byte mismatch has already
      * advanced index past that byte.
      */
-    size_t offset = (overrun || bit_offset != 0) ? consumed : (consumed > 0 ? consumed - 1 : 0);
+    size_t offset = (overrun || bits->end_bit != 0) ? consumed : (consumed > 0 ? consumed - 1 : 0);
+    /* After the first byte, parse_zero starts each read at bit zero. */
+    if (offset > 0)
+        bits->failure_bit = 0;
 
     (void)env;
     /* A short read still expects zero bits, not end of input. */
