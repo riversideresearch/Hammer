@@ -82,6 +82,20 @@ static void test_dispatch_32_bits(void) {
     g_check_cmp_int(res->bit_length, ==, expected_bits);
 }
 
+static void test_dispatch_float64_opcode(void) {
+    const uint8_t buf[] = {
+        0x3f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x41,
+    };
+    OpcodeMap entries[] = {{1, h_ch(0x41)}};
+    HParser *message = h_dispatch(h_float64(), entries, NULL);
+
+    HParseResult *res = h_parse(message, buf, sizeof(buf));
+
+    g_check_cmp_ptr(res, !=, NULL);
+    if (res)
+        g_check_cmp_ptr(res->ast, !=, NULL);
+}
+
 static void test_dispatch_bit_length_sequence(void) {
     /* Build a buffer containing three messages back‑to‑back */
     uint8_t buf[256];
@@ -355,6 +369,7 @@ void register_dispatch_tests(void) {
     g_test_add_func("/core/dispatch/basic_functionality", test_dispatch_basic_functionality);
     g_test_add_func("/core/dispatch/incorrect_opcode", test_dispatch_incorrect_opcode);
     g_test_add_func("/core/dispatch/32_bits", test_dispatch_32_bits);
+    g_test_add_func("/core/dispatch/float64_opcode", test_dispatch_float64_opcode);
     g_test_add_func("/core/dispatch/bit_length", test_dispatch_bit_length_sequence);
     g_test_add_func("/core/dispatch/cached_body_mutation",
                     test_dispatch_does_not_mutate_cached_body);

@@ -39,8 +39,8 @@ typedef struct HTraceNumericRange_ {
 typedef struct HTraceDispatchFailure_ {
     bool present;
     bool has_opcode;
-    size_t opcode;
-    uint32_t expected[H_TRACE_MAX_DISPATCH_OPCODES];
+    int64_t opcode;
+    int64_t expected[H_TRACE_MAX_DISPATCH_OPCODES];
     size_t expected_count;
     bool expected_truncated;
 } HTraceDispatchFailure;

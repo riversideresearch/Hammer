@@ -748,6 +748,62 @@ public class HammerTests {
                    nullBodyParser.parse(new byte[]{1, (byte)'z'}));
         assertNotNull("dispatch:null_mapped_body_default_for_unmatched",
                       nullBodyParser.parse(new byte[]{2, (byte)'z'}));
+
+        OpcodeMap negative = new OpcodeMap();
+        negative.setOpcode(-1);
+        negative.setParser(hammer.h_ch((short)'n'));
+        HParser negativeParser = hammer.h_dispatch(
+            hammer.h_int8(), new OpcodeMap[]{negative}, null);
+        assertNotNull("dispatch:negative_opcode",
+                       negativeParser.parse(new byte[]{(byte)0xff, (byte)'n'}));
+
+        long aboveUint32 = 0x100000001L;
+        OpcodeMap large = new OpcodeMap();
+        large.setOpcode(aboveUint32);
+        large.setParser(hammer.h_ch((short)'l'));
+        HParser largeParser = hammer.h_dispatch(
+            hammer.h_uint64(), new OpcodeMap[]{large}, null);
+        assertNotNull("dispatch:opcode_above_uint32",
+                       largeParser.parse(new byte[]{
+                           0, 0, 0, 1, 0, 0, 0, 1, (byte)'l'}));
+
+        OpcodeMap minimum = new OpcodeMap();
+        minimum.setOpcode(Long.MIN_VALUE);
+        minimum.setParser(hammer.h_ch((short)'m'));
+        OpcodeMap maximum = new OpcodeMap();
+        maximum.setOpcode(Long.MAX_VALUE);
+        maximum.setParser(hammer.h_ch((short)'x'));
+        HParser endpointParser = hammer.h_dispatch(
+            hammer.h_int64(), new OpcodeMap[]{minimum, maximum}, null);
+        assertNotNull("dispatch:opcode_int64_min",
+                       endpointParser.parse(new byte[]{
+                           (byte)0x80, 0, 0, 0, 0, 0, 0, 0, (byte)'m'}));
+        assertNotNull("dispatch:opcode_int64_max",
+                       endpointParser.parse(new byte[]{
+                           0x7f, (byte)0xff, (byte)0xff, (byte)0xff,
+                           (byte)0xff, (byte)0xff, (byte)0xff, (byte)0xff, (byte)'x'}));
+
+        OpcodeMap floating = new OpcodeMap();
+        floating.setOpcode(1);
+        floating.setParser(hammer.h_ch((short)'f'));
+        HParser doubleParser = hammer.h_dispatch(
+            hammer.h_float64(), new OpcodeMap[]{floating}, null);
+        assertNotNull("dispatch:integral_double_opcode",
+                       doubleParser.parse(new byte[]{
+                           0x3f, (byte)0xf0, 0, 0, 0, 0, 0, 0, (byte)'f'}));
+        HParser floatParser = hammer.h_dispatch(
+            hammer.h_float32(), new OpcodeMap[]{floating}, null);
+        assertNotNull("dispatch:integral_float_opcode",
+                       floatParser.parse(new byte[]{
+                           0x3f, (byte)0x80, 0, 0, (byte)'f'}));
+
+        OpcodeMap zero = new OpcodeMap();
+        zero.setOpcode(0);
+        HParser unsignedParser = hammer.h_dispatch(
+            hammer.h_uint64(), new OpcodeMap[]{zero}, null);
+        assertNull("dispatch:unsigned_opcode_above_int64",
+                   unsignedParser.parse(new byte[]{
+                       (byte)0x80, 0, 0, 0, 0, 0, 0, 0}));
     }
 
     static HParser makeDispatchParser() {

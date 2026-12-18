@@ -921,7 +921,7 @@ struct HArena_ {};
     for (Py_ssize_t i = 0; i < count; i++) {
       PyObject *entry = PySequence_Fast_GET_ITEM(sequence, i);
       PyObject *pair = PySequence_Fast(entry, "each dispatch entry must be an (opcode, parser) pair");
-      signed long opcode;
+      long long opcode;
       void *parser_pointer = NULL;
       int conversion;
 
@@ -932,11 +932,14 @@ struct HArena_ {};
         PyErr_SetString(PyExc_ValueError, "each dispatch entry must contain exactly two values");
         goto done;
       }
-      opcode = PyLong_AsUnsignedLong(PySequence_Fast_GET_ITEM(pair, 0));
-      if (PyErr_Occurred() || opcode > INT64_MAX) {
+      opcode = PyLong_AsLongLong(PySequence_Fast_GET_ITEM(pair, 0));
+      if (PyErr_Occurred()) {
         Py_DECREF(pair);
-        if (!PyErr_Occurred())
-          PyErr_SetString(PyExc_ValueError, "dispatch opcodes must fit in an unsigned 32-bit integer");
+        if (PyErr_ExceptionMatches(PyExc_OverflowError)) {
+          PyErr_Clear();
+          PyErr_SetString(PyExc_ValueError,
+                          "dispatch opcodes must fit in a signed 64-bit integer");
+        }
         goto done;
       }
       conversion = SWIG_ConvertPtr(PySequence_Fast_GET_ITEM(pair, 1), &parser_pointer,

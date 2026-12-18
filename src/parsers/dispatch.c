@@ -3,7 +3,6 @@
 #include "parser_internal.h"
 
 #include <limits.h>
-#include <math.h>
 #include <stdarg.h>
 #include <stdint.h>
 
@@ -57,6 +56,11 @@ static size_t next_pow2(size_t n) {
     return p;
 }
 
+static size_t dispatch_hash(int64_t opcode, size_t mask) {
+    uint64_t value = (uint64_t)opcode;
+    return (size_t)((value ^ (value >> 16)) & (uint64_t)mask);
+}
+
 static bool extract_opcode(HParseResult *result, int64_t *opcode_out) {
     if (!result || !result->ast)
         return false;
@@ -88,16 +92,18 @@ static bool extract_opcode(HParseResult *result, int64_t *opcode_out) {
     }
     case (TT_DOUBLE): {
         double value = result->ast->token_data.dbl;
-        if (!isfinite(value) || value < INT64_MAX || value >= INT64_MAX ||
-            value != (double)(int64_t)value)
+        if (!(value >= -0x1p63 && value < 0x1p63))
+            return false;
+        if (value != (double)(int64_t)value)
             return false;
         opcode = (int64_t)value;
         break;
     }
     case (TT_FLOAT): {
         float value = result->ast->token_data.flt;
-        if (!isfinite(value) || value < INT64_MIN || value >= INT64_MAX ||
-            value != (float)(int64_t)value)
+        if (!(value >= -0x1p63 && value < 0x1p63))
+            return false;
+        if (value != (float)(int64_t)value)
             return false;
         opcode = (int64_t)value;
         break;
@@ -138,7 +144,7 @@ static bool build_dispatch_table(HAllocator *allocator, HDispatch *dispatch) {
     size_t mask = bucket_count - 1;
     for (size_t i = 0; i < dispatch->size; ++i) {
         int64_t opcode = dispatch->map[i].opcode;
-        int64_t h = (opcode ^ (opcode >> 16)) & mask;
+        size_t h = dispatch_hash(opcode, mask);
         size_t probe_count = 0;
         while (dispatch->buckets[h].used && probe_count < bucket_count) {
             h = (h + 1) & mask;
@@ -173,8 +179,8 @@ static HParseResult *parse_dispatch(void *env, HParseState *state) {
 
     HParser *body = d->default_parser;
     if (has_opcode) {
-        int64_t mask = d->bucket_count - 1;
-        int64_t h = (opcode ^ (opcode >> 16)) & mask;
+        size_t mask = d->bucket_count - 1;
+        size_t h = dispatch_hash(opcode, mask);
         body = extract_parser(d->buckets, h, mask, opcode, d->default_parser);
     }
     if (!body) {
