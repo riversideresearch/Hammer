@@ -596,7 +596,7 @@ static inline const HParser *h_diagnostic_context_parser(const HDiagnosticContex
 }
 
 struct HCFChoice_ {
-    enum HCFChoiceType { HCF_END, HCF_CHOICE, HCF_CHARSET, HCF_CHAR } type;
+    enum HCFChoiceType { HCF_END, HCF_CHOICE, HCF_CHARSET, HCF_CHAR, HCF_INVALID = -1 } type;
     union {
         HCharset charset;
         HCFSequence **seq;
@@ -708,7 +708,7 @@ static inline HCFChoice *h_cfstack_new_choice_raw(HAllocator *mm__, HCFStack *st
     ret->env = NULL;
     ret->user_data = NULL;
     ret->dispatch_opcode = 0;
-    ret->type = ~0; // invalid type
+    ret->type = HCF_INVALID;
     // Add it to the current sequence...
     if (stk__->count > 0) {
         h_cfstack_add_to_seq(mm__, stk__, ret);

@@ -705,6 +705,18 @@ HParser *h_bytes(size_t len);
 HParser *h_bytes__m(HAllocator *mm__, size_t len);
 
 /**
+ * @brief Returns a parser that parses the specified number of bytes. The input does not have to be
+ * aligned to a byte boundary. Each byte is checked if it's in the provided charset.
+ *
+ * @param len Number of bytes
+ * @param options options for each char in the charset
+ * @param size Number of characters in the charset
+ * @return Result token type: TT_BYTES
+ * @note Consumes 'len * 8' bits from the input stream
+ */
+HParser *h_bytes_in(size_t len, const uint8_t *options, size_t size);
+HParser *h_bytes_in__m(HAllocator *mm__, size_t len, const uint8_t *options, size_t size);
+/**
  * @brief Captures all remaining final input as a zero-copy byte token.
  *
  * The parser consumes the complete remaining input and therefore makes a
