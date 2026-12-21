@@ -1,3 +1,13 @@
+libhammer (3.6.0-1) unstable; urgency=medium
+
+  * Add h_bytes_in() to parse a fixed number of bytes from a character set
+  * Add h_skip_zeros() to check zero bits without producing a token
+  * Support signed 64-bit dispatch opcodes in C, Java, and Python
+  * Preserve the 32-bit dispatch map layout for existing binaries
+  * Add Bamboo checks for Linux builds, tests, and Debian packages
+
+ -- Mahmoud Elbasiouny <melbasiouny@riversideresearch.org>  Fri, 18 Dec 2026 17:27:03 -0500
+
 libhammer (3.5.0-1) unstable; urgency=medium
 
   * Add h_take_rest() to capture the remaining input, with C++, Python, Java,

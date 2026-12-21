@@ -7,6 +7,7 @@
 #include "test_suite.h"
 
 #include <glib.h>
+#include <string.h>
 
 #define ITERATIONS 100
 #define NUM_TYPES 14
@@ -80,6 +81,26 @@ static void test_dispatch_32_bits(void) {
     size_t expected_bits = 64;
 
     g_check_cmp_int(res->bit_length, ==, expected_bits);
+}
+
+static void test_dispatch_float64_opcode(void) {
+    const uint8_t buf[] = {
+        0x3f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x41,
+    };
+    HParser *body = h_ch(0x41);
+    HParser *discriminator = h_float64();
+    OpcodeMap entries[] = {{1, body}};
+    HParser *message = h_dispatch(discriminator, entries, NULL);
+
+    HParseResult *res = h_parse(message, buf, sizeof(buf));
+
+    g_check_cmp_ptr(res, !=, NULL);
+    if (res)
+        g_check_cmp_ptr(res->ast, !=, NULL);
+    h_parse_result_free(res);
+    h_parser_free(message);
+    h_parser_free(discriminator);
+    h_parser_free(body);
 }
 
 static void test_dispatch_bit_length_sequence(void) {
@@ -351,10 +372,49 @@ static void test_dispatch_prettyprint(gconstpointer backend) {
                         "(u0x61 u0x62)");
 }
 
+/* Use the declarations a 3.5 binary linked against, bypassing the new aliases. */
+#undef h_dispatch__s
+#undef h_dispatch__m
+typedef struct {
+    uint32_t opcode;
+    HParser *parser;
+} OpcodeMap35;
+extern HParser *h_dispatch__s(HParser *, const OpcodeMap35 *, size_t, HParser *);
+extern HParser *h_dispatch__m(HAllocator *, HParser *, const OpcodeMap35 *, size_t, HParser *);
+
+static void test_dispatch_legacy_abi(void) {
+    HParser *disc = h_uint32();
+    HParser *body = h_ch('A');
+    OpcodeMap35 entries[2];
+    /* Padding in the old layout is not part of the opcode. */
+    memset(entries, 0xa5, sizeof(entries));
+    entries[0].opcode = 1;
+    entries[0].parser = body;
+    entries[1].opcode = UINT32_MAX;
+    entries[1].parser = body;
+    HParser *parsers[] = {h_dispatch__s(disc, entries, 2, NULL),
+                          h_dispatch__m(&system_allocator, disc, entries, 2, NULL)};
+    const uint8_t inputs[][5] = {{0, 0, 0, 1, 'A'}, {0xff, 0xff, 0xff, 0xff, 'A'}};
+    for (size_t i = 0; i < G_N_ELEMENTS(parsers); i++) {
+        g_assert_nonnull(parsers[i]);
+        for (size_t j = 0; j < G_N_ELEMENTS(inputs); j++) {
+            HParseResult *result = h_parse(parsers[i], inputs[j], sizeof(inputs[j]));
+            g_assert_nonnull(result);
+            g_assert_cmpuint(result->bit_length, ==, 40);
+            h_parse_result_free(result);
+        }
+        h_parser_free(parsers[i]);
+    }
+    h_parser_free(body);
+    h_parser_free(disc);
+}
+
 void register_dispatch_tests(void) {
+    g_test_add_func("/core/dispatch/legacy_abi", test_dispatch_legacy_abi);
     g_test_add_func("/core/dispatch/basic_functionality", test_dispatch_basic_functionality);
     g_test_add_func("/core/dispatch/incorrect_opcode", test_dispatch_incorrect_opcode);
     g_test_add_func("/core/dispatch/32_bits", test_dispatch_32_bits);
+    g_test_add_func("/core/dispatch/float64_opcode", test_dispatch_float64_opcode);
     g_test_add_func("/core/dispatch/bit_length", test_dispatch_bit_length_sequence);
     g_test_add_func("/core/dispatch/cached_body_mutation",
                     test_dispatch_does_not_mutate_cached_body);

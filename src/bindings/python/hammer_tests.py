@@ -1,5 +1,6 @@
 
 import os
+import struct
 import tempfile
 import unittest
 
@@ -736,6 +737,48 @@ class TestNewCombinators(unittest.TestCase):
         self.assertEqual(parser.parse(b"\x03z"), (3, b"z"))
         self.assertIsNone(parser.parse(b"\x01b"))
 
+    def test_dispatch_accepts_signed_64_bit_opcodes(self):
+        negative = h.dispatch(h.int8(), [(-1, h.ch(b"a"))])
+        self.assertEqual(negative.parse(b"\xffa"), (-1, b"a"))
+
+        above_uint32 = 2**32 + 1
+        large = h.dispatch(h.uint64(), [(above_uint32, h.ch(b"b"))])
+        self.assertEqual(
+            large.parse(above_uint32.to_bytes(8, "big") + b"b"),
+            (above_uint32, b"b"),
+        )
+
+        minimum = h.dispatch(h.int64(), [(-(2**63), h.ch(b"c"))])
+        self.assertEqual(
+            minimum.parse((-(2**63)).to_bytes(8, "big", signed=True) + b"c"),
+            (-(2**63), b"c"),
+        )
+
+        maximum = h.dispatch(h.int64(), [(2**63 - 1, h.ch(b"d"))])
+        self.assertEqual(
+            maximum.parse((2**63 - 1).to_bytes(8, "big", signed=True) + b"d"),
+            (2**63 - 1, b"d"),
+        )
+
+    def test_dispatch_accepts_integral_floating_point_opcodes(self):
+        double_parser = h.dispatch(h.float64(), [(-1, h.ch(b"a")), (1, h.ch(b"b"))])
+        self.assertEqual(
+            double_parser.parse(struct.pack(">d", -1.0) + b"a"),
+            (-1.0, b"a"),
+        )
+        self.assertEqual(
+            double_parser.parse(struct.pack(">d", 1.0) + b"b"),
+            (1.0, b"b"),
+        )
+
+        float_parser = h.dispatch(h.float32(), [(1, h.ch(b"c"))])
+        self.assertEqual(float_parser.parse(struct.pack(">f", 1.0) + b"c"), (1.0, b"c"))
+
+    def test_dispatch_rejects_out_of_range_unsigned_opcode(self):
+        parser = h.dispatch(h.uint64(), [(0, h.ch(b"a"))])
+        self.assertIsNone(parser.parse((2**63).to_bytes(8, "big") + b"a"))
+        self.assertIsNone(parser.parse((2**64 - 1).to_bytes(8, "big") + b"a"))
+
     def test_dispatch_rejects_empty_entries(self):
         with self.assertRaisesRegex(ValueError, "at least one opcode/parser entry"):
             h.dispatch(h.uint8(), [])
@@ -752,9 +795,15 @@ class TestNewCombinators(unittest.TestCase):
         with self.assertRaises(TypeError):
             h.dispatch(h.uint8(), [("not an opcode", h.ch(b"a"))])
 
-    def test_dispatch_rejects_out_of_range_opcode(self):
-        with self.assertRaisesRegex(ValueError, "unsigned 32-bit integer"):
-            h.dispatch(h.uint8(), [(1 << 32, h.ch(b"a"))])
+    def test_dispatch_accepts_opcode_above_uint32(self):
+        h.dispatch(h.uint8(), [(1 << 32, h.ch(b"a"))])
+
+    def test_dispatch_rejects_opcode_outside_signed_64_bit_range(self):
+        for value in (-(1 << 63) - 1, 1 << 63, (1 << 65) - 1):
+            with self.subTest(value=value), self.assertRaisesRegex(
+                ValueError, "signed 64-bit integer"
+            ):
+                h.dispatch(h.uint8(), [(value, h.ch(b"a"))])
 
     def test_dispatch_rejects_invalid_parser(self):
         with self.assertRaisesRegex(TypeError, "each dispatch parser must be an HParser"):

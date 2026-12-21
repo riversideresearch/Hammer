@@ -37,6 +37,7 @@ HParser *h_parser_auto_source_at(HParser *parser, const char *file, const char *
 #define h_choice(...) H_AUTO_SOURCE_CALL(h_choice, __VA_ARGS__)
 #define h_attr_bool(...) H_AUTO_SOURCE_CALL(h_attr_bool, __VA_ARGS__)
 #define h_bits(...) H_AUTO_SOURCE_CALL(h_bits, __VA_ARGS__)
+#define h_skip_zeros(...) H_AUTO_SOURCE_CALL(h_skip_zeros, __VA_ARGS__)
 #define h_uint8(...) H_AUTO_SOURCE_CALL(h_uint8, __VA_ARGS__)
 #define h_uint16(...) H_AUTO_SOURCE_CALL(h_uint16, __VA_ARGS__)
 #define h_uint32(...) H_AUTO_SOURCE_CALL(h_uint32, __VA_ARGS__)

@@ -694,6 +694,16 @@ HParser *h_bits(size_t len, bool sign);
 HParser *h_bits__m(HAllocator *mm__, size_t len, bool sign);
 
 /**
+ * @brief Parses the specified number of zero bits without producing a result token.
+ *
+ * @param len Number of zero bits to parse
+ * @return Result token type: none
+ * @note Consumes 'len' bits from the input stream
+ */
+HParser *h_skip_zeros(size_t len);
+HParser *h_skip_zeros__m(HAllocator *mm__, size_t len);
+
+/**
  * @brief Returns a parser that parses the specified number of bytes. The input does not have to be
  * aligned to a byte boundary.
  *
@@ -704,6 +714,18 @@ HParser *h_bits__m(HAllocator *mm__, size_t len, bool sign);
 HParser *h_bytes(size_t len);
 HParser *h_bytes__m(HAllocator *mm__, size_t len);
 
+/**
+ * @brief Returns a parser that parses the specified number of bytes. The input does not have to be
+ * aligned to a byte boundary. Each byte is checked if it's in the provided charset.
+ *
+ * @param len Number of bytes
+ * @param options options for each char in the charset
+ * @param size Number of characters in the charset
+ * @return Result token type: TT_BYTES
+ * @note Consumes 'len * 8' bits from the input stream
+ */
+HParser *h_bytes_in(size_t len, const uint8_t *options, size_t size);
+HParser *h_bytes_in__m(HAllocator *mm__, size_t len, const uint8_t *options, size_t size);
 /**
  * @brief Captures all remaining final input as a zero-copy byte token.
  *
@@ -1029,10 +1051,17 @@ HParser *h_choice__a(void *args[]);
 HParser *h_choice__ma(HAllocator *mm__, void *args[]);
 
 typedef struct {
-    uint32_t opcode;
+    int64_t opcode;
     HParser *parser;
 } OpcodeMap;
 
+/* Binaries built before 3.6 pass uint32_t opcodes to the original symbols.
+ * Keep the source names, but link new callers to the signed 64-bit ABI.
+ * SWIG keeps the source names in its generated language interfaces. */
+#ifndef HAMMER_SWIG_INTERFACE
+#define h_dispatch__m h_dispatch64__m
+#define h_dispatch__s h_dispatch64__s
+#endif
 HParser *h_dispatch__m(HAllocator *mm__, HParser *discriminator, const OpcodeMap *map, size_t count,
                        HParser *default_parser);
 HParser *h_dispatch__s(HParser *discriminator, const OpcodeMap *map, size_t count,

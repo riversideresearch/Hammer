@@ -131,10 +131,8 @@ static void collect_nts(HCFGrammar *grammar, HCFChoice *symbol) {
     switch (symbol->type) {
     case HCF_CHAR:
     case HCF_END:
-        break; // it's a terminal symbol, nothing to do
-
     case HCF_CHARSET:
-        break; // NB charsets are considered terminal, too
+        break; // HCF_END is a terminal symbol, NB charsets are considered terminal, too
 
     case HCF_CHOICE:
         // exploiting the fact that HHashSet is also a HHashTable to number the
@@ -150,8 +148,10 @@ static void collect_nts(HCFGrammar *grammar, HCFChoice *symbol) {
             }
         }
         break;
-
-    default: // should not be reachable
+    case HCF_INVALID:
+        HAMMER_ASSERT(false);
+        break; // unreachable
+    default:   // should not be reachable
         assert_message(0, "unknown HCFChoice type");
     }
 }

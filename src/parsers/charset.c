@@ -81,9 +81,11 @@ static bool cs_ctrvm(HRVMProg *prog, void *env) {
 }
 
 static size_t trace_expectations_charset(void *env, size_t consumed, bool overrun,
-                                         bool expected[256], bool *expected_eof) {
+                                         HTraceBitOffsets *bits, bool expected[256],
+                                         bool *expected_eof) {
     (void)consumed;
     (void)overrun;
+    (void)bits;
     (void)expected_eof;
     HCharset cs = env;
     for (size_t i = 0; i < 256; i++)
